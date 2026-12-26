@@ -1,0 +1,28 @@
+# Environment & local secrets/config
+.env
+.env.local
+config.toml
+
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Runtime generated cache & uploaded documents (keep folders via .gitkeep)
+data/
+pdfs/*.pdf
+pdfs/*.PDF
+markdown/*.md
+markdown/*.MD
+markdown/*.markdown
+
+# OS / Editor
+.DS_Store
+Thumbs.db

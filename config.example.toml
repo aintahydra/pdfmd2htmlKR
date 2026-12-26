@@ -1,0 +1,47 @@
+# Copy this file to `config.toml` to customize local settings.
+# Precedence: built-in defaults < config.toml < .env / environment variables
+
+[server]
+host = "127.0.0.1"
+port = 8000
+
+[storage]
+pdf_dir = "pdfs"
+markdown_dir = "markdown"
+data_dir = "data"
+web_dir = "web"
+max_upload_mb = 50
+render_dpi = 150
+
+[translation]
+# Default translation provider: google | gemini | openai | deepl | ollama
+default_provider = "google"
+target_language = "ko"
+# Step-by-step character budget per translation chunk (helps smaller local LLMs)
+max_chunk_chars = 1800
+# Per-file rolling context mode: full | sliding | off
+context_mode = "full"
+# Number of immediately preceding source->Korean block pairs kept verbatim
+context_tail_blocks = 3
+# Maximum number of glossary entries retained per file
+max_glossary_terms = 40
+# Preferred Korean writing tone for LLM translators
+tone = "자연스러운 한국어 기술 문어체(~한다/~이다)"
+
+[providers.ollama]
+base_url = "http://127.0.0.1:11434"
+model = "qwen2.5:7b"
+timeout_seconds = 120
+num_ctx = 4096
+
+[providers.gemini]
+model = "gemini-2.5-flash"
+# Set GEMINI_API_KEY in .env (recommended for secrets)
+
+[providers.openai]
+base_url = ""
+model = "gpt-4o-mini"
+# Set OPENAI_API_KEY in .env (recommended for secrets)
+
+[providers.deepl]
+# Set DEEPL_API_KEY in .env
