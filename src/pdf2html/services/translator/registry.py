@@ -6,6 +6,7 @@ import asyncio
 
 from pdf2html.config import Settings
 from pdf2html.models.translation import ProviderStatus
+from pdf2html.services.translator.anthropic_claude import AnthropicTranslator
 from pdf2html.services.translator.base import BaseTranslator, ProviderUnavailableError
 from pdf2html.services.translator.deepl import DeepLTranslator
 from pdf2html.services.translator.gemini import GeminiTranslator
@@ -24,10 +25,11 @@ class TranslatorRegistry:
 
     def _register_defaults(self) -> None:
         defaults: list[BaseTranslator] = [
-            GoogleFreeTranslator(self.settings),
             OllamaTranslator(self.settings),
+            GoogleFreeTranslator(self.settings),
             GeminiTranslator(self.settings),
             OpenAICompatTranslator(self.settings),
+            AnthropicTranslator(self.settings),
             DeepLTranslator(self.settings),
         ]
         for provider in defaults:
@@ -58,6 +60,8 @@ class TranslatorRegistry:
             return self.settings.gemini_model.strip() or "gemini-2.5-flash"
         if key == "openai":
             return self.settings.openai_model.strip() or "gpt-4o-mini"
+        if key == "anthropic":
+            return self.settings.anthropic_model.strip() or "claude-sonnet-4-5"
         return "default"
 
     def resolve_model(self, provider_id: str, model: str | None = None) -> str:

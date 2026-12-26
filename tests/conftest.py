@@ -116,7 +116,10 @@ def build_simple_pdf_bytes(text: str = "Hello world from pdf2html.") -> bytes:
 
 
 @pytest.fixture
-def test_settings(tmp_path: Path) -> Settings:
+def test_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
+    monkeypatch.setattr(
+        "pdf2html.config.resolve_config_file", lambda explicit_path=None: None
+    )
     return Settings(
         _env_file=None,
         pdf_dir=tmp_path / "pdfs",

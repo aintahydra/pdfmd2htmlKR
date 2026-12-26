@@ -42,6 +42,8 @@ _TOML_KEY_MAP: dict[tuple[str, ...], str] = {
     ("providers", "openai", "api_key"): "openai_api_key",
     ("providers", "openai", "base_url"): "openai_base_url",
     ("providers", "openai", "model"): "openai_model",
+    ("providers", "anthropic", "api_key"): "anthropic_api_key",
+    ("providers", "anthropic", "model"): "anthropic_model",
     ("providers", "deepl", "api_key"): "deepl_api_key",
 }
 
@@ -162,8 +164,8 @@ class Settings(BaseSettings):
     )
 
     # Translation & Per-File Context
-    default_provider: Literal["google", "gemini", "openai", "deepl", "ollama"] = Field(
-        default="google",
+    default_provider: Literal["google", "gemini", "openai", "anthropic", "deepl", "ollama"] = Field(
+        default="ollama",
         validation_alias=AliasChoices("PDF2HTML_DEFAULT_PROVIDER", "default_provider"),
     )
     target_language: str = Field(
@@ -218,6 +220,15 @@ class Settings(BaseSettings):
     openai_model: str = Field(
         default="gpt-4o-mini",
         validation_alias=AliasChoices("OPENAI_MODEL", "openai_model"),
+    )
+
+    anthropic_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY", "anthropic_api_key"),
+    )
+    anthropic_model: str = Field(
+        default="claude-sonnet-4-5",
+        validation_alias=AliasChoices("ANTHROPIC_MODEL", "anthropic_model"),
     )
 
     deepl_api_key: str = Field(

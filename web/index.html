@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pdf2html — PDF &amp; Markdown 한국어 뷰어</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Collapsible Left Sidebar: Document Library -->
+    <aside id="sidebar" class="sidebar" aria-label="Document Library">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">KR</span>
+          <div>
+            <h1 class="brand-title">pdf2html</h1>
+            <p class="brand-subtitle">PDF &amp; Markdown → 한국어</p>
+          </div>
+        </div>
+        <button id="btn-refresh-docs" class="icon-btn" title="폴더 새로고침 (pdfs/ &amp; markdown/)" aria-label="Refresh library">
+          ↻
+        </button>
+      </div>
+
+      <!-- Drag-and-drop Upload Zone -->
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF or Markdown file">
+        <input id="file-input" type="file" accept=".pdf,.md,.markdown,application/pdf,text/markdown" multiple hidden />
+        <div class="dropzone-icon" aria-hidden="true">📄</div>
+        <div class="dropzone-title">PDF 또는 Markdown 업로드</div>
+        <div class="dropzone-hint">파일을 드래그하거나 클릭하여 선택 (.pdf, .md)</div>
+        <div id="upload-status" class="upload-status hidden"></div>
+      </div>
+
+      <!-- Library List Header -->
+      <div class="library-section-header">
+        <span>문서 목록</span>
+        <span id="doc-count-badge" class="pill-count">0</span>
+      </div>
+
+      <!-- Document Cards -->
+      <ul id="doc-list" class="doc-list" aria-label="Uploaded documents"></ul>
+    </aside>
+
+    <!-- Right Workspace: Toolbar + Dual-Mode Viewport -->
+    <div class="workspace">
+      <!-- Top Toolbar -->
+      <header class="toolbar">
+        <div class="toolbar-row toolbar-row-primary">
+          <div class="toolbar-group">
+            <button id="btn-toggle-sidebar" class="icon-btn" title="사이드바 토글" aria-label="Toggle sidebar">
+              ☰
+            </button>
+            <div class="active-doc-info">
+              <span id="active-doc-badge" class="type-badge hidden">PDF</span>
+              <span id="active-doc-title" class="active-doc-title">문서를 선택하거나 업로드하세요</span>
+            </div>
+            <a id="link-open-source" class="btn btn-ghost btn-sm hidden" target="_blank" rel="noopener noreferrer" title="원본 파일 열기">
+              원본
+            </a>
+          </div>
+
+          <!-- Dual-Mode View Switcher -->
+          <div class="toolbar-group">
+            <div class="segmented" role="tablist" aria-label="View mode">
+              <button id="tab-sidebyside" class="segmented-btn active" role="tab" aria-selected="true" data-mode="sidebyside">
+                Side-by-Side
+              </button>
+              <button id="tab-overlay" class="segmented-btn" role="tab" aria-selected="false" data-mode="overlay">
+                Layout-Preserving
+              </button>
+            </div>
+          </div>
+
+          <!-- Export & Print -->
+          <div class="toolbar-group">
+            <button id="btn-export-html" class="btn btn-secondary btn-sm" disabled title="단독 실행 가능한 한국어 HTML 파일 다운로드">
+              Export HTML
+            </button>
+            <button id="btn-print" class="btn btn-ghost btn-sm" disabled title="인쇄 / PDF로 저장">
+              Print
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-row toolbar-row-controls">
+          <!-- Translation Provider & Model -->
+          <div class="toolbar-group">
+            <label class="inline-label" for="provider-select">번역기</label>
+            <select id="provider-select" class="select-control" aria-label="Translation provider"></select>
+            <select id="model-select" class="select-control" aria-label="Translation model"></select>
+            <span id="provider-status-dot" class="status-dot" title=""></span>
+          </div>
+
+          <!-- Translate / Re-translate / Cancel -->
+          <div class="toolbar-group">
+            <button id="btn-translate" class="btn btn-primary btn-sm" disabled>
+              Translate
+            </button>
+            <button id="btn-retranslate" class="btn btn-secondary btn-sm" disabled title="캐시 및 문맥 삭제 후 처음부터 재번역">
+              Re-translate
+            </button>
+            <button id="btn-cancel-translate" class="btn btn-danger btn-sm hidden">
+              Cancel
+            </button>
+            <label class="toggle-label" title="문서 열기/업로드 시 자동으로 한국어 번역 시작">
+              <input id="chk-auto-translate" type="checkbox" checked />
+              <span>자동 번역</span>
+            </label>
+          </div>
+
+          <!-- Page Navigation, Zoom, Font, Hover, Sync -->
+          <div class="toolbar-group toolbar-group-right">
+            <div id="page-nav" class="control-cluster hidden">
+              <button id="btn-prev-page" class="icon-btn btn-xs" title="이전 페이지">‹</button>
+              <input id="input-page-num" class="page-input" type="number" min="1" value="1" aria-label="Current page" />
+              <span class="page-total">/ <span id="page-total-count">0</span></span>
+              <button id="btn-next-page" class="icon-btn btn-xs" title="다음 페이지">›</button>
+            </div>
+
+            <div id="zoom-controls" class="control-cluster">
+              <button id="btn-zoom-out" class="icon-btn btn-xs" title="축소">−</button>
+              <span id="zoom-label" class="zoom-label">100%</span>
+              <button id="btn-zoom-in" class="icon-btn btn-xs" title="확대">+</button>
+              <button id="btn-zoom-fit" class="btn btn-ghost btn-xs" title="너비 맞추기">Fit</button>
+            </div>
+
+            <div class="control-cluster">
+              <button id="btn-font-dec" class="icon-btn btn-xs" title="글꼴 작게">A−</button>
+              <button id="btn-font-inc" class="icon-btn btn-xs" title="글꼴 크게">A+</button>
+            </div>
+
+            <label id="sync-scroll-wrap" class="toggle-label" title="좌우 패널 스크롤 동기화">
+              <input id="chk-sync-scroll" type="checkbox" checked />
+              <span>동기 스크롤</span>
+            </label>
+
+            <label class="toggle-label" title="번역된 문장에 마우스를 올리면 원문 표시">
+              <input id="chk-hover-original" type="checkbox" checked />
+              <span>원문 호버</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Live Translation Progress Bar -->
+        <div id="progress-bar-wrap" class="progress-bar-wrap hidden">
+          <div class="progress-meta">
+            <span id="progress-label">번역 준비 중...</span>
+            <span id="context-indicator" class="context-pill hidden" title="파일별 3-tier 번역 문맥 활성"></span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scanned PDF Banner -->
+      <div id="scanned-banner" class="banner banner-warning hidden" role="status">
+        ⚠️ 이 PDF에는 텍스트 레이어가 없는 스캔된 페이지가 포함되어 있습니다. 스캔된 페이지는 원본 이미지만 표시되며 텍스트 번역이 생략됩니다.
+      </div>
+
+      <!-- Main Viewport -->
+      <main id="viewport" class="viewport">
+        <!-- Welcome / Empty State -->
+        <section id="empty-state" class="empty-state">
+          <div class="empty-card">
+            <div class="empty-icon">📚</div>
+            <h2>PDF &amp; Markdown 한국어 번역 뷰어</h2>
+            <p>
+              왼쪽 사이드바에서 <strong>.pdf</strong> 또는 <strong>.md</strong> 파일을 업로드하거나 선택하세요.
+              문서를 열면 선택한 번역 백엔드로 페이지별 실시간 한국어 번역이 스트리밍됩니다.
+            </p>
+            <div class="empty-features">
+              <div class="feature-item">
+                <strong>Side-by-Side</strong>
+                <span>원본 페이지/문서와 구조화된 한국어 HTML을 나란히 비교</span>
+              </div>
+              <div class="feature-item">
+                <strong>Layout-Preserving</strong>
+                <span>원본 PDF 도표·이미지를 유지한 채 한국어 텍스트를 제자리에 오버레이</span>
+              </div>
+              <div class="feature-item">
+                <strong>Per-File Context</strong>
+                <span>LLM 번역 시 파일별 요약·용어집·슬라이딩 문맥으로 일관된 번역 유지</span>
+              </div>
+            </div>
+            <button id="btn-empty-upload" class="btn btn-primary">파일 업로드하기</button>
+          </div>
+        </section>
+
+        <!-- Mode 1: Side-by-Side View -->
+        <section id="sidebyside-view" class="viewer-surface sidebyside-view hidden" aria-label="Side-by-side viewer">
+          <div id="sbs-left-pane" class="sbs-pane sbs-left-pane">
+            <div class="pane-header">
+              <span id="sbs-left-title">원본 문서</span>
+            </div>
+            <div id="sbs-left-content" class="pane-body"></div>
+          </div>
+          <div class="sbs-divider" aria-hidden="true"></div>
+          <div id="sbs-right-pane" class="sbs-pane sbs-right-pane">
+            <div class="pane-header">
+              <span>한국어 번역 (Structured HTML)</span>
+            </div>
+            <div id="sbs-right-content" class="pane-body korean-prose"></div>
+          </div>
+        </section>
+
+        <!-- Mode 2: Layout-Preserving (PDF) / Clean Reader (Markdown) -->
+        <section id="overlay-view" class="viewer-surface overlay-view hidden" aria-label="Layout-preserving or clean reader viewer">
+          <div id="overlay-content" class="overlay-content"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Original Text Hover Tooltip -->
+  <div id="original-tooltip" class="original-tooltip hidden" role="tooltip">
+    <div class="original-tooltip-label">Original</div>
+    <div id="original-tooltip-body" class="original-tooltip-body"></div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

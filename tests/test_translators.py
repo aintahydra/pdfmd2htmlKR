@@ -26,6 +26,7 @@ from pdf2html.models.translation import (
 )
 from pdf2html.services.storage import StorageService
 from pdf2html.services.translator import (
+    AnthropicTranslator,
     BaseTranslator,
     DeepLTranslator,
     GeminiTranslator,
@@ -520,6 +521,67 @@ async def test_openai_translator_missing_key_and_mocked_call(test_settings: Sett
     assert res.translations == {"b1": "테스트 문장"}
 
 
+async def test_anthropic_translator_missing_key_and_mocked_call(
+    test_settings: Settings,
+) -> None:
+    t_no_key = AnthropicTranslator(test_settings, retry_base_delay=0.001)
+    status = await t_no_key.probe()
+    assert status.available is False
+    assert "ANTHROPIC_API_KEY" in status.status_message
+    with pytest.raises(ProviderUnavailableError):
+        await t_no_key.translate_batch([TranslationItem(id="b1", text="Hello")])
+
+    captured: dict[str, Any] = {}
+    attempts = 0
+
+    async def fake_create(**kwargs: Any) -> Any:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            err = RuntimeError("overloaded")
+            err.status_code = 529
+            raise err
+        captured.update(kwargs)
+        return SimpleNamespace(
+            content=[
+                SimpleNamespace(
+                    type="text",
+                    text=json.dumps(
+                        {
+                            "translations": {"b1": "클로드 번역"},
+                            "new_glossary": {"Constitutional AI": "헌법적 AI"},
+                            "summary_update": "안전한 정렬 기법을 다룬다.",
+                        }
+                    ),
+                )
+            ]
+        )
+
+    fake_client = SimpleNamespace(messages=SimpleNamespace(create=fake_create))
+    cfg = test_settings.model_copy(
+        update={
+            "anthropic_api_key": "sk-ant-test",
+            "anthropic_model": "claude-sonnet-4-5",
+        }
+    )
+    t_ok = AnthropicTranslator(cfg, client=fake_client, retry_base_delay=0.001)
+    probe_ok = await t_ok.probe()
+    assert probe_ok.available is True
+    assert probe_ok.supports_context is True
+    assert probe_ok.default_model == "claude-sonnet-4-5"
+
+    ctx = create_initial_context("222222222222", "anthropic", "claude-sonnet-4-5")
+    res = await t_ok.translate_batch(
+        [TranslationItem(id="b1", text="Claude translation")], context=ctx
+    )
+    assert attempts == 2  # Retried once on HTTP 529 overloaded
+    assert res.translations == {"b1": "클로드 번역"}
+    assert res.new_glossary == {"Constitutional AI": "헌법적 AI"}
+    assert res.summary_update == "안전한 정렬 기법을 다룬다."
+    assert captured["model"] == "claude-sonnet-4-5"
+    assert "system" in captured
+
+
 async def test_deepl_translator_missing_key_and_mocked_batch(test_settings: Settings) -> None:
     t_no_key = DeepLTranslator(test_settings, retry_base_delay=0.001)
     assert (await t_no_key.probe()).available is False
@@ -630,11 +692,12 @@ async def test_registry_concurrent_probe_all(test_settings: Settings) -> None:
 
     statuses = await registry.probe_all()
     by_id = {s.provider_id: s for s in statuses}
-    assert set(by_id.keys()) == {"google", "ollama", "gemini", "openai", "deepl"}
+    assert set(by_id.keys()) == {"google", "ollama", "gemini", "openai", "anthropic", "deepl"}
     assert by_id["google"].available is True
     assert by_id["ollama"].available is False
     assert by_id["gemini"].available is False
     assert by_id["openai"].available is False
+    assert by_id["anthropic"].available is False
     assert by_id["deepl"].available is False
 
 

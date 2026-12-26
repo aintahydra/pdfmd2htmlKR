@@ -1,5 +1,6 @@
 """Pluggable Korean translation engine and bounded per-file context memory."""
 
+from pdf2html.services.translator.anthropic_claude import AnthropicTranslator
 from pdf2html.services.translator.base import (
     BaseTranslator,
     ProviderUnavailableError,
@@ -32,6 +33,7 @@ from pdf2html.services.translator.orchestrator import (
 from pdf2html.services.translator.registry import TranslatorRegistry
 
 __all__ = [
+    "AnthropicTranslator",
     "BaseTranslator",
     "ContextMode",
     "DeepLTranslator",

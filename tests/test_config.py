@@ -9,11 +9,12 @@ from pdf2html.config import Settings, load_settings
 from pdf2html.main import create_app
 
 
-def test_default_settings() -> None:
+def test_default_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("pdf2html.config.resolve_config_file", lambda explicit_path=None: None)
     cfg = Settings(_env_file=None)
     assert cfg.host == "127.0.0.1"
     assert cfg.port == 8000
-    assert cfg.default_provider == "google"
+    assert cfg.default_provider == "ollama"
     assert cfg.max_chunk_chars == 1800
     assert cfg.context_mode == "full"
     assert cfg.ollama_base_url == "http://127.0.0.1:11434"
@@ -35,7 +36,7 @@ pdf_dir = "custom_pdfs"
 markdown_dir = "custom_md"
 
 [translation]
-default_provider = "ollama"
+default_provider = "google"
 max_chunk_chars = 1200
 context_mode = "sliding"
 context_tail_blocks = 2
@@ -55,7 +56,7 @@ num_ctx = 8192
     assert cfg.port == 9001
     assert cfg.pdf_dir == Path("custom_pdfs")
     assert cfg.markdown_dir == Path("custom_md")
-    assert cfg.default_provider == "ollama"
+    assert cfg.default_provider == "google"
     assert cfg.max_chunk_chars == 1200
     assert cfg.context_mode == "sliding"
     assert cfg.context_tail_blocks == 2

@@ -14,8 +14,8 @@ max_upload_mb = 50
 render_dpi = 150
 
 [translation]
-# Default translation provider: google | gemini | openai | deepl | ollama
-default_provider = "google"
+# Default translation provider: ollama | google | gemini | openai | anthropic | deepl
+default_provider = "ollama"
 target_language = "ko"
 # Step-by-step character budget per translation chunk (helps smaller local LLMs)
 max_chunk_chars = 1800
@@ -42,6 +42,10 @@ model = "gemini-2.5-flash"
 base_url = ""
 model = "gpt-4o-mini"
 # Set OPENAI_API_KEY in .env (recommended for secrets)
+
+[providers.anthropic]
+model = "claude-sonnet-4-5"
+# Set ANTHROPIC_API_KEY in .env (recommended for secrets)
 
 [providers.deepl]
 # Set DEEPL_API_KEY in .env
